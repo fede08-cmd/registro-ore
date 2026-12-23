@@ -1,0 +1,11 @@
+REGISTRO ORE - PUBBLICAZIONE SU GITHUB PAGES
+
+1. Estrai questo ZIP nell'app File dell'iPhone.
+2. Su GitHub, nel repository registro-ore, usa Add file > Upload files.
+3. Carica i file contenuti nella cartella estratta (non il file ZIP).
+4. Verifica che index.html sia direttamente nella pagina principale del repository, insieme a manifest.webmanifest, sw.js e alle due icone.
+5. Premi Commit changes.
+6. Vai in Settings > Pages, scegli Deploy from a branch, branch main e cartella /(root), poi Save.
+7. Quando GitHub mostra l'indirizzo del sito, aprilo con Safari e usa Condividi > Aggiungi alla schermata Home.
+
+I turni vengono salvati nel browser/dispositivo con memoria locale. Non c'è sincronizzazione cloud.

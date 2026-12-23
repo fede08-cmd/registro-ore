@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#172554">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Registro Ore</title>
+<style>
+:root{font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#172033;background:#f3f5f9}
+body{margin:0;padding:20px;max-width:680px;margin:auto}
+h1{margin:8px 0 4px;font-size:28px}.sub{color:#667085;margin:0 0 20px}
+.card{background:white;border-radius:16px;padding:18px;margin:14px 0;box-shadow:0 3px 14px #17203312}
+label{display:block;font-weight:600;margin:10px 0 5px}
+input{box-sizing:border-box;width:100%;padding:12px;border:1px solid #ccd2dc;border-radius:10px;font:inherit}
+button{border:0;border-radius:10px;padding:12px 15px;font:inherit;font-weight:650;background:#1d4ed8;color:white;margin-top:12px}
+button.secondary{background:#e8edf5;color:#172033}button.danger{background:#fee2e2;color:#991b1b;padding:8px 10px;margin:0}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.stat{background:#eef4ff;border-radius:12px;padding:14px}.stat small{color:#53627a}.stat strong{display:block;font-size:24px;margin-top:4px}
+.entry{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid #edf0f4;padding:12px 0}
+.entry:first-child{border-top:0}.muted{color:#667085;font-size:14px}
+@media(max-width:420px){body{padding:14px}.row{gap:8px}}
+</style>
+</head>
+<body>
+<h1>Registro Ore</h1>
+<p class="sub">I tuoi turni, le ore e il totale da guadagnare.</p>
+<div class="card">
+<h2>Riepilogo</h2>
+<div class="stats">
+<div class="stat"><small>Ore lavorate</small><strong id="total">0 h</strong></div>
+<div class="stat"><small>Totale stimato</small><strong id="pay">€0,00</strong></div>
+</div>
+<label for="rate">Paga oraria (€)</label>
+<input id="rate" type="number" min="0" step="0.01" value="9.31">
+</div>
+<div class="card">
+<h2>Aggiungi un turno</h2>
+<label for="date">Data</label><input id="date" type="date">
+<div class="row">
+<div><label for="start">Entrata</label><input id="start" type="time" value="18:00"></div>
+<div><label for="end">Uscita</label><input id="end" type="time" value="21:00"></div>
+</div>
+<button id="add">Aggiungi turno</button>
+<p class="muted">I dati vengono salvati automaticamente su questo dispositivo e browser.</p>
+</div>
+<div class="card">
+<h2>Turni registrati</h2>
+<div id="entries"></div>
+<button class="secondary" id="clear">Cancella tutti i turni</button>
+</div>
+<script>
+const KEY='registroOreV2';
+const initial=[
+['2026-12-02','18:00','21:00'],
+['2026-12-04','17:30','22:00'],
+['2026-12-05','17:30','22:30'],
+['2026-12-07','17:30','22:45'],
+['2026-12-11','18:00','20:30'],
+['2026-12-14','18:00','21:00'],
+['2026-12-16','18:00','21:00'],
+['2026-12-18','18:00','20:00'],
+['2026-12-19','18:00','21:45'],
+['2026-12-21','18:00','21:30']
+].map((x,i)=>({id:i+1,date:x[0],start:x[1],end:x[2]}));
+let shifts=JSON.parse(localStorage.getItem(KEY)||'null');
+if(!shifts) shifts=initial;
+const $=id=>document.getElementById(id);
+function duration(s){let [a,b]=[s.start,s.end].map(t=>{let [h,m]=t.split(':').map(Number);return h*60+m});if(b<a)b+=1440;return b-a}
+function fmt(n){return (n/60).toLocaleString('it-IT',{minimumFractionDigits:0,maximumFractionDigits:2})+' h'}
+function save(){localStorage.setItem(KEY,JSON.stringify(shifts));render()}
+function render(){
+ let mins=shifts.reduce((a,s)=>a+duration(s),0),rate=Math.max(0,Number($('rate').value)||0);
+ $('total').textContent=fmt(mins);$('pay').textContent=(mins/60*rate).toLocaleString('it-IT',{style:'currency',currency:'EUR'});
+ $('entries').innerHTML='';
+ [...shifts].sort((a,b)=>b.date.localeCompare(a.date)||b.start.localeCompare(a.start)).forEach(s=>{
+  const d=document.createElement('div');d.className='entry';
+  const date=new Date(s.date+'T12:00:00').toLocaleDateString('it-IT');
+  const left=document.createElement('div');left.innerHTML='<strong>'+date+'</strong><div class="muted">'+s.start+' – '+s.end+' · '+fmt(duration(s))+'</div>';
+  const del=document.createElement('button');del.className='danger';del.textContent='Elimina';del.onclick=()=>{shifts=shifts.filter(x=>x.id!==s.id);save()};
+  d.append(left,del);$('entries').append(d);
+ });
+}
+$('add').onclick=()=>{
+ const date=$('date').value,start=$('start').value,end=$('end').value;
+ if(!date||!start||!end){alert('Inserisci data, entrata e uscita.');return}
+ if(start===end){alert('Entrata e uscita non possono essere uguali.');return}
+ shifts.push({id:Date.now(),date,start,end});save();
+};
+$('rate').addEventListener('input',render);
+$('clear').onclick=()=>{if(confirm('Vuoi cancellare tutti i turni?')){shifts=[];save()}};
+$('date').value=new Date().toISOString().slice(0,10);
+render();
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js'));
+</script>
+</body></html>
