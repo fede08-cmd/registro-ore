@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#111827">
+<title>Le mie ore di lavoro</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--card:#151d30;--muted:#9aa8bd;--line:#29344a;--accent:#65d6a5;--danger:#ff7777}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f4f7fb;font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{max-width:680px;margin:auto;padding:20px 15px 40px}.top{margin:8px 0 18px}.top small{color:var(--muted);letter-spacing:1.5px;font-weight:700}
+h1{font-size:27px;margin:8px 0}.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:17px;margin:13px 0}
+.total{font-size:42px;font-weight:800;color:var(--accent);margin:7px 0}.muted{color:var(--muted);font-size:13px}
+label{display:block;color:var(--muted);font-size:13px;margin:10px 0 6px}
+input{width:100%;padding:13px;border-radius:11px;border:1px solid var(--line);background:#0d1424;color:white;font:inherit}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+button{border:0;border-radius:12px;padding:13px 15px;font-weight:700;font-size:15px;cursor:pointer}
+.primary{background:var(--accent);color:#082116;width:100%;margin-top:14px}.secondary{background:#26334b;color:white}.delete{background:#40252d;color:#ffaaaa;padding:9px 11px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border:0}.date{font-weight:700}.time{font-size:13px;color:var(--muted);margin-top:4px}.hours{font-weight:700;white-space:nowrap}
+.actions{display:flex;gap:8px;align-items:center}.section-title{font-weight:750;margin-bottom:8px}
+.pay-result{font-size:25px;font-weight:800;color:var(--accent);margin-top:10px}
+.status{color:var(--accent);font-size:12px;margin-top:8px}.empty{color:var(--muted);padding:16px 0}
+footer{color:var(--muted);font-size:12px;text-align:center;margin:20px 0}
+</style>
+</head>
+<body>
+<main>
+ <div class="top"><small>IL MIO LAVORO</small><h1>Registro ore</h1></div>
+ <section class="card">
+  <div class="muted">TOTALE ORE LAVORATE</div>
+  <div class="total" id="total">35 h 00 min</div>
+  <div class="muted"><span id="count">10</span> turni registrati</div>
+  <div class="status" id="status">✓ Salvataggio automatico attivo</div>
+ </section>
+ <section class="card">
+  <div class="section-title">Aggiungi un turno</div>
+  <label for="date">Data</label><input id="date" placeholder="Es. 23 dicembre">
+  <div class="grid">
+   <div><label for="start">Entrata</label><input id="start" type="time" value="18:00"></div>
+   <div><label for="end">Uscita</label><input id="end" type="time" value="21:00"></div>
+  </div>
+  <button class="primary" id="add">+ Aggiungi turno</button>
+ </section>
+ <section class="card">
+  <div class="section-title">Storico dei turni</div>
+  <div id="list"></div>
+ </section>
+ <section class="card">
+  <div class="section-title">Calcolo stipendio</div>
+  <label for="rate">Paga oraria lorda (€)</label>
+  <input id="rate" type="number" min="0" step="0.01" value="9.31">
+  <div class="pay-result" id="pay">€ 330,51</div>
+  <div class="muted">Stima lorda, prima di tasse e trattenute.</div>
+ </section>
+ <footer>I dati restano salvati su questo dispositivo e in questo browser. Non cancellare i dati del sito o del browser, altrimenti potresti perderli.</footer>
+</main>
+<script>
+const KEY='registroOrePizzeria_v1';
+const initial=[
+{date:'2 dicembre',start:'18:00',end:'21:00'},
+{date:'4 dicembre',start:'17:30',end:'22:00'},
+{date:'5 dicembre',start:'17:30',end:'22:30'},
+{date:'7 dicembre',start:'17:30',end:'22:45'},
+{date:'11 dicembre',start:'18:00',end:'20:30'},
+{date:'14 dicembre',start:'18:00',end:'21:00'},
+{date:'16 dicembre',start:'18:00',end:'21:00'},
+{date:'18 dicembre',start:'18:00',end:'20:00'},
+{date:'19 dicembre',start:'18:00',end:'21:45'},
+{date:'21 dicembre',start:'18:00',end:'21:30'}
+];
+let data;
+try{data=JSON.parse(localStorage.getItem(KEY));if(!Array.isArray(data))data=null}catch(e){data=null}
+if(!data)data=initial;
+const $=id=>document.getElementById(id);
+function mins(t){const [h,m]=t.split(':').map(Number);return h*60+m}
+function duration(s){let d=mins(s.end)-mins(s.start);return d<0?d+1440:d}
+function fmt(m){return `${Math.floor(m/60)} h ${m%60} min`}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(data));$('status').textContent='✓ Salvato automaticamente'}catch(e){$('status').textContent='Impossibile salvare: memoria del browser non disponibile'}}
+function render(){
+ const total=data.reduce((a,s)=>a+duration(s),0);
+ $('total').textContent=fmt(total);$('count').textContent=data.length;
+ $('pay').textContent='€ '+(total/60*(Number($('rate').value)||0)).toFixed(2).replace('.',',');
+ const list=$('list');list.innerHTML='';
+ if(!data.length){list.innerHTML='<div class="empty">Nessun turno inserito.</div>';return}
+ data.forEach((s,i)=>{
+  const row=document.createElement('div');row.className='row';
+  const info=document.createElement('div');info.style.flex='1';
+  const date=document.createElement('div');date.className='date';date.textContent=s.date;
+  const time=document.createElement('div');time.className='time';time.textContent=s.start+' – '+s.end;
+  info.append(date,time);
+  const hours=document.createElement('div');hours.className='hours';hours.textContent=fmt(duration(s));
+  const actions=document.createElement('div');actions.className='actions';
+  const edit=document.createElement('button');edit.className='secondary';edit.textContent='Modifica';
+  edit.addEventListener('click',()=>editShift(i));
+  const del=document.createElement('button');del.className='delete';del.textContent='Elimina';
+  del.addEventListener('click',()=>{if(confirm('Vuoi eliminare questo turno?')){data.splice(i,1);save();render()}});
+  actions.append(edit,del);row.append(info,hours,actions);list.append(row);
+ });
+}
+function editShift(i){
+ const s=data[i],d=prompt('Data del turno:',s.date);if(d===null)return;
+ const st=prompt('Ora di entrata (HH:MM):',s.start);if(st===null)return;
+ const en=prompt('Ora di uscita (HH:MM):',s.end);if(en===null)return;
+ if(!d.trim()||!/^([01]\d|2[0-3]):[0-5]\d$/.test(st)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(en)||st===en){alert('Controlla data e orari.');return}
+ data[i]={date:d.trim(),start:st,end:en};save();render();
+}
+$('add').addEventListener('click',()=>{
+ const date=$('date').value.trim(),start=$('start').value,end=$('end').value;
+ if(!date||!start||!end||start===end){alert('Inserisci data, entrata e uscita valide.');return}
+ data.push({date,start,end});save();render();$('date').value='';$('start').value='18:00';$('end').value='21:00';
+});
+$('rate').addEventListener('input',render);
+render();
+</script>
+</body></html>
